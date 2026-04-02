@@ -11,7 +11,7 @@ No frameworks. No libraries. No build tools. Just clean vanilla code that preven
 
 ## 🌐 Live Demo
 
-👉 [Click here to view the project](https://github.io/EventBooking)
+👉 [Click here to view the project](https://poisonmunna.github.io/EventBooking/)
 
 ---
 
