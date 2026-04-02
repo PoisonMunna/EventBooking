@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EventTS — Ticket Booking</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;1,700&family=DM+Sans:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0eb;
+    --surface: #ffffff;
+    --surface2: #faf7f4;
+    --border: rgba(0,0,0,0.08);
+    --border2: rgba(0,0,0,0.14);
+    --ink: #1a1614;
+    --muted: #7a726d;
+    --accent: #c94b2c;
+    --accent2: #1a5c3a;
+    --gold: #c8973a;
+    --r: 14px;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+  header {
+    background: var(--ink);
+    color: #f5f0eb;
+    padding: 0 2.5rem;
+    height: 68px;
+    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top:0; z-index:100;
+  }
+  .logo-area { display: flex; align-items: center; gap: 14px; }
+  .logo-text {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem; font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .logo-text span { color: var(--accent); }
+  .logo-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 99px; padding: 4px 10px;
+    color: rgba(255,255,255,0.6);
+  }
+  .header-nav { display: flex; gap: 4px; }
+  .nav-btn {
+    padding: 8px 16px; border-radius: 8px;
+    background: transparent; border: none;
+    color: rgba(255,255,255,0.6);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .nav-btn:hover, .nav-btn.active { background: rgba(255,255,255,0.08); color: #fff; }
+  .hero-strip {
+    background: var(--accent);
+    color: white;
+    padding: 3.5rem 2.5rem;
+    position: relative; overflow: hidden;
+  }
+  .hero-strip::before {
+    content: '';
+    position: absolute; right: -60px; top: -60px;
+    width: 300px; height: 300px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.06);
+  }
+  .hero-strip::after {
+    content: '';
+    position: absolute; right: 80px; bottom: -80px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.04);
+  }
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800; line-height: 1.1;
+    max-width: 600px; margin-bottom: 0.75rem;
+  }
+  .hero-sub { font-size: 1rem; opacity: 0.8; max-width: 500px; }
+  .main { max-width: 1200px; margin: 0 auto; padding: 2rem 2.5rem; }
+  .view { display: none; }
+  .view.active { display: block; }
+  .sec-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem; font-weight: 700;
+    margin-bottom: 1.5rem; color: var(--ink);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .sec-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.65rem; padding: 4px 10px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 99px; color: var(--muted);
+    font-weight: 500;
+  }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  @media(max-width:640px){ .form-grid { grid-template-columns:1fr; } }
+  .form-full { grid-column: 1/-1; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label {
+    font-size: 0.78rem; font-weight: 600;
+    color: var(--muted); letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  .field input, .field select, .field textarea {
+    padding: 11px 14px;
+    background: var(--surface);
+    border: 1.5px solid var(--border2);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem; color: var(--ink);
+    outline: none; transition: border-color 0.15s;
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent);
+  }
+  .field textarea { resize: vertical; min-height: 80px; }
+  .tier-grid {
+    display: grid; grid-template-columns: repeat(3,1fr); gap: 10px;
+  }
+  .tier-field {
+    background: var(--surface);
+    border: 1.5px solid var(--border2);
+    border-radius: 10px;
+    padding: 14px;
+  }
+  .tier-name {
+    font-size: 0.72rem; font-weight: 600;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .tier-name.std { color: var(--muted); }
+  .tier-name.vip { color: var(--gold); }
+  .tier-name.prm { color: var(--accent); }
+  .tier-field input {
+    width: 100%; padding: 8px 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.9rem; color: var(--ink);
+    outline: none;
+  }
+  .create-btn {
+    padding: 13px 28px;
+    background: var(--ink); color: #f5f0eb;
+    border: none; border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600; font-size: 0.95rem;
+    cursor: pointer; transition: all 0.2s;
+    margin-top: 1rem;
+  }
+  .create-btn:hover { background: var(--accent); transform: translateY(-1px); }
+  .events-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 1.25rem;
+  }
+  .event-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r);
+    overflow: hidden;
+    transition: all 0.2s;
+    position: relative;
+  }
+  .event-card:hover { box-shadow: 0 8px 32px rgba(0,0,0,0.08); transform: translateY(-2px); }
+  .event-banner {
+    height: 10px;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+  }
+  .event-banner.cancelled { background: #999; }
+  .event-body { padding: 1.25rem; }
+  .event-status {
+    display: inline-block;
+    font-size: 0.65rem; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 10px; border-radius: 99px;
+    margin-bottom: 10px;
+  }
+  .status-upcoming { background: rgba(26,92,58,0.1); color: var(--accent2); }
+  .status-cancelled { background: rgba(0,0,0,0.06); color: var(--muted); }
+  .status-completed { background: rgba(200,151,58,0.12); color: var(--gold); }
+  .event-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.15rem; font-weight: 700;
+    margin-bottom: 6px; color: var(--ink);
+  }
+  .event-meta {
+    font-size: 0.78rem; color: var(--muted);
+    display: flex; flex-direction: column; gap: 3px;
+    margin-bottom: 1rem;
+  }
+  .event-meta span { display: flex; align-items: center; gap: 6px; }
+  .availability-bar {
+    height: 4px; background: var(--bg);
+    border-radius: 99px; margin-bottom: 4px;
+    overflow: hidden;
+  }
+  .avail-fill {
+    height: 100%; border-radius: 99px;
+    background: var(--accent2); transition: width 0.4s;
+  }
+  .avail-fill.low { background: var(--accent); }
+  .avail-text { font-size: 0.7rem; color: var(--muted); margin-bottom: 1rem; }
+  .event-prices {
+    display: flex; gap: 6px; margin-bottom: 1rem; flex-wrap: wrap;
+  }
+  .price-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; padding: 4px 10px;
+    border-radius: 6px; border: 1px solid var(--border2);
+    color: var(--ink);
+  }
+  .price-tag.vip { border-color: rgba(200,151,58,0.4); color: var(--gold); }
+  .price-tag.prm { border-color: rgba(201,75,44,0.3); color: var(--accent); }
+  .event-actions { display: flex; gap: 8px; }
+  .book-btn {
+    flex:1; padding: 10px;
+    background: var(--ink); color: #f5f0eb;
+    border: none; border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600; font-size: 0.85rem;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .book-btn:hover { background: var(--accent); }
+  .book-btn:disabled { background: var(--bg); color: var(--muted); cursor: not-allowed; }
+  .cancel-event-btn {
+    padding: 10px 14px;
+    background: transparent;
+    border: 1px solid var(--border2);
+    border-radius: 8px; cursor: pointer;
+    font-size: 0.8rem; color: var(--muted);
+    transition: all 0.15s;
+  }
+  .cancel-event-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .bookings-list { display: flex; flex-direction: column; gap: 10px; }
+  .booking-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.1rem 1.4rem;
+    display: flex; align-items: center; gap: 1rem;
+    transition: all 0.15s;
+  }
+  .booking-row:hover { border-color: var(--border2); }
+  .booking-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.7rem; color: var(--muted);
+    min-width: 100px;
+  }
+  .booking-main { flex:1; min-width:0; }
+  .booking-name { font-weight: 600; font-size: 0.9rem; }
+  .booking-event { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .booking-tier {
+    font-size: 0.7rem; padding: 3px 10px;
+    border-radius: 99px; font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+  .tier-std { background: rgba(0,0,0,0.05); color: var(--muted); }
+  .tier-vip { background: rgba(200,151,58,0.12); color: var(--gold); }
+  .tier-prm { background: rgba(201,75,44,0.1); color: var(--accent); }
+  .booking-price {
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500; font-size: 0.9rem; min-width: 70px; text-align: right;
+  }
+  .cancel-booking-btn {
+    padding: 6px 12px; background: transparent;
+    border: 1px solid var(--border2); border-radius: 6px;
+    font-size: 0.75rem; color: var(--muted); cursor: pointer;
+    transition: all 0.15s;
+  }
+  .cancel-booking-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .modal-overlay {
+    display: none; position: fixed; inset:0; z-index:200;
+    background: rgba(26,22,20,0.5); backdrop-filter: blur(6px);
+    align-items: center; justify-content: center;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 20px;
+    padding: 2rem; max-width: 460px; width: 90%;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.15);
+    animation: modalIn 0.25s ease;
+  }
+  @keyframes modalIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+  .modal-header {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem; font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .modal-event-name { font-size: 0.85rem; color: var(--muted); margin-bottom: 1.5rem; }
+  .modal-tiers { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1.25rem; }
+  .tier-option {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border2); border-radius: 10px;
+    cursor: pointer; transition: all 0.15s;
+  }
+  .tier-option:hover, .tier-option.selected {
+    border-color: var(--ink);
+    background: var(--bg);
+  }
+  .tier-option input[type=radio] { accent-color: var(--ink); }
+  .tier-option-info { flex:1; }
+  .tier-option-name { font-weight: 600; font-size: 0.9rem; }
+  .tier-option-price {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.85rem; color: var(--muted);
+    margin-top: 2px;
+  }
+  .modal-fields { display: flex; flex-direction: column; gap: 10px; margin-bottom: 1.25rem; }
+  .qty-row {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border2); border-radius: 10px;
+  }
+  .qty-label { flex:1; font-size: 0.9rem; font-weight: 500; }
+  .qty-stepper { display: flex; align-items: center; gap: 12px; }
+  .qty-s-btn {
+    width: 30px; height: 30px;
+    border-radius: 8px; border: 1px solid var(--border2);
+    background: var(--bg); cursor: pointer;
+    font-size: 1.1rem; font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.1s;
+  }
+  .qty-s-btn:hover { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .qty-display { font-family: 'JetBrains Mono', monospace; font-weight: 500; font-size: 1rem; min-width: 20px; text-align: center; }
+  .modal-total-preview {
+    background: var(--bg); border-radius: 10px; padding: 12px 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 1.25rem;
+  }
+  .modal-total-label { font-size: 0.85rem; color: var(--muted); }
+  .modal-total-val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.1rem; font-weight: 500;
+  }
+  .modal-actions { display: flex; gap: 10px; }
+  .modal-cancel {
+    flex:1; padding: 12px;
+    background: transparent; border: 1.5px solid var(--border2);
+    border-radius: 10px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-weight: 500;
+    color: var(--muted); transition: all 0.15s;
+  }
+  .modal-cancel:hover { border-color: var(--ink); color: var(--ink); }
+  .modal-confirm {
+    flex:2; padding: 12px;
+    background: var(--ink); color: #f5f0eb;
+    border: none; border-radius: 10px; cursor: pointer;
+    font-family: 'DM Sans', sans-serif; font-weight: 600; font-size: 0.95rem;
+    transition: all 0.15s;
+  }
+  .modal-confirm:hover { background: var(--accent); }
+  .success-modal { text-align: center; }
+  .success-icon { font-size: 3.5rem; margin-bottom: 1rem; }
+  .success-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5rem; font-weight: 700; margin-bottom: 0.5rem;
+  }
+  .success-sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 1.5rem; line-height: 1.6; }
+  .success-id {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    background: var(--bg); padding: 10px 16px;
+    border-radius: 8px; margin-bottom: 1.5rem;
+    color: var(--muted);
+  }
+  .success-price {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.2rem; font-weight: 700;
+    color: var(--accent); margin-bottom: 1.5rem;
+  }
+  .toast-stack {
+    position: fixed; bottom: 2rem; right: 2rem; z-index:300;
+    display: flex; flex-direction: column; gap: 8px; align-items: flex-end;
+  }
+  .toast {
+    background: var(--ink); color: #f5f0eb;
+    border-radius: 10px; padding: 10px 18px;
+    font-size: 0.82rem; font-weight: 500;
+    animation: tIn 0.3s ease, tOut 0.3s ease 2.2s forwards;
+    max-width: 280px;
+  }
+  .toast.err { background: var(--accent); }
+  .toast.ok { background: var(--accent2); }
+  @keyframes tIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes tOut { to{opacity:0;transform:translateY(8px)} }
+  .empty-state {
+    text-align: center; padding: 4rem 2rem;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 3.5rem; margin-bottom: 1rem; opacity: 0.4; }
+  .empty-text { font-size: 0.9rem; line-height: 1.6; }
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 10px; margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 1rem 1.25rem;
+  }
+  .stat-val {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.7rem; font-weight: 700;
+    color: var(--ink); line-height: 1;
+  }
+  .stat-label { font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-area">
+    <div class="logo-text">Event<span>TS</span></div>
+    <div class="logo-badge">TypeScript</div>
+  </div>
+  <div class="header-nav">
+    <button class="nav-btn active" onclick="showView('browse',this)">Browse Events</button>
+    <button class="nav-btn" onclick="showView('create',this)">+ Create Event</button>
+    <button class="nav-btn" onclick="showView('bookings',this)">My Bookings</button>
+  </div>
+</header>
+
+<div class="hero-strip">
+  <div class="hero-title">Find & Book Experiences</div>
+  <div class="hero-sub">TypeScript-powered event platform. Strict types eliminate overbooking and invalid data.</div>
+</div>
+
+<div class="main">
+
+  <div class="view active" id="view-browse">
+    <div class="stats-bar" id="statsBar"></div>
+    <div class="sec-title">
+      Upcoming Events
+      <span class="sec-badge" id="eventCount">0 events</span>
+    </div>
+    <div class="events-grid" id="eventsGrid"></div>
+  </div>
+
+  <div class="view" id="view-create">
+    <div class="sec-title">Create New Event</div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:2rem;max-width:700px">
+      <div class="form-grid">
+        <div class="field form-full">
+          <label>Event Name</label>
+          <input id="eName" type="text" placeholder="e.g. Summer Jazz Festival">
+        </div>
+        <div class="field">
+          <label>Date & Time</label>
+          <input id="eDate" type="datetime-local">
+        </div>
+        <div class="field">
+          <label>Venue</label>
+          <input id="eVenue" placeholder="e.g. Central Park Amphitheater">
+        </div>
+        <div class="field">
+          <label>Total Seats</label>
+          <input id="eSeats" type="number" min="1" max="10000" placeholder="100">
+        </div>
+        <div class="field">
+          <label>Category</label>
+          <select id="eCategory">
+            <option>Music</option>
+            <option>Tech</option>
+            <option>Sports</option>
+            <option>Art</option>
+            <option>Food</option>
+            <option>Comedy</option>
+            <option>Conference</option>
+          </select>
+        </div>
+        <div class="field form-full">
+          <label>Ticket Prices</label>
+          <div class="tier-grid">
+            <div class="tier-field">
+              <div class="tier-name std">Standard</div>
+              <input id="priceStd" type="number" min="0" placeholder="50">
+            </div>
+            <div class="tier-field">
+              <div class="tier-name vip">VIP</div>
+              <input id="priceVip" type="number" min="0" placeholder="150">
+            </div>
+            <div class="tier-field">
+              <div class="tier-name prm">Premium</div>
+              <input id="pricePrm" type="number" min="0" placeholder="300">
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- ✅ FIX: renamed from createEvent() to handleCreateEvent() -->
+      <button class="create-btn" onclick="handleCreateEvent()">Create Event →</button>
+    </div>
+  </div>
+
+  <div class="view" id="view-bookings">
+    <div class="sec-title">My Bookings <span class="sec-badge" id="bookingCount">0 bookings</span></div>
+    <div class="bookings-list" id="bookingsList"></div>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="bookingModal">
+  <div class="modal">
+    <div class="modal-header" id="modalEventName"></div>
+    <div class="modal-event-name" id="modalEventVenue"></div>
+    <div class="modal-tiers" id="modalTiers"></div>
+    <div class="modal-fields">
+      <div class="field"><label>Your Name</label><input id="bName" placeholder="Full name"></div>
+      <div class="field"><label>Email</label><input id="bEmail" type="email" placeholder="you@email.com"></div>
+      <div class="qty-row">
+        <span class="qty-label">Number of Tickets</span>
+        <div class="qty-stepper">
+          <button class="qty-s-btn" onclick="changeQty(-1)">−</button>
+          <span class="qty-display" id="qtyDisplay">1</span>
+          <button class="qty-s-btn" onclick="changeQty(1)">+</button>
+        </div>
+      </div>
+    </div>
+    <div class="modal-total-preview">
+      <span class="modal-total-label">Total</span>
+      <span class="modal-total-val" id="modalTotalVal">$0.00</span>
+    </div>
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeBookingModal()">Cancel</button>
+      <button class="modal-confirm" onclick="confirmBooking()">Confirm Booking</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="successModal">
+  <div class="modal success-modal">
+    <div class="success-icon">🎟️</div>
+    <div class="success-title">Booking Confirmed!</div>
+    <div class="success-sub" id="successSub"></div>
+    <div class="success-id" id="successId"></div>
+    <div class="success-price" id="successPrice"></div>
+    <button class="modal-confirm" style="width:100%" onclick="closeSuccessModal()">View My Bookings</button>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+const EventStatus = { Upcoming:'UPCOMING', Completed:'COMPLETED', Cancelled:'CANCELLED' };
+const TicketTier  = { Standard:'STANDARD', VIP:'VIP', Premium:'PREMIUM' };
+const tierLabels  = { STANDARD:'Standard', VIP:'VIP', PREMIUM:'Premium' };
+const categoryIcons = {Music:'🎵',Tech:'💻',Sports:'⚽',Art:'🎨',Food:'🍽️',Comedy:'😂',Conference:'🎤'};
+
+let events   = [];
+let bookings = [];
+let bookingModalEvent  = null;
+let bookingModalQty    = 1;
+let bookingModalTier   = 'STANDARD';
+
+function seedEvents() {
+  const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate()+1);
+  const nextWeek = new Date(); nextWeek.setDate(nextWeek.getDate()+7);
+  const next2    = new Date(); next2.setDate(next2.getDate()+14);
+  const next3    = new Date(); next3.setDate(next3.getDate()+21);
+  events = [
+    { id:'evt_001', name:'Summer Jazz Festival', date:tomorrow, venue:'Central Park Amphitheater', category:'Music', totalSeats:200, bookedSeats:78, status:EventStatus.Upcoming, ticketPrices:{STANDARD:60,VIP:180,PREMIUM:350} },
+    { id:'evt_002', name:'Web Dev Conference 2025', date:nextWeek, venue:'Tech Hub, Downtown', category:'Tech', totalSeats:150, bookedSeats:142, status:EventStatus.Upcoming, ticketPrices:{STANDARD:99,VIP:299,PREMIUM:599} },
+    { id:'evt_003', name:'Stand-Up Comedy Night', date:next2, venue:'The Laugh Factory', category:'Comedy', totalSeats:80, bookedSeats:12, status:EventStatus.Upcoming, ticketPrices:{STANDARD:35,VIP:85,PREMIUM:150} },
+    { id:'evt_004', name:'Modern Art Exhibition', date:next3, venue:'City Gallery', category:'Art', totalSeats:300, bookedSeats:45, status:EventStatus.Upcoming, ticketPrices:{STANDARD:25,VIP:75,PREMIUM:200} },
+  ];
+}
+
+// ✅ FIX: Renamed from "createEvent" to "handleCreateEvent"
+// "createEvent" collides with the native document.createEvent() method
+// which is found first in the inline onclick scope chain.
+function handleCreateEvent() {
+  const name    = document.getElementById('eName').value.trim();
+  const dateStr = document.getElementById('eDate').value;
+  const venue   = document.getElementById('eVenue').value.trim();
+  const seats   = parseInt(document.getElementById('eSeats').value);
+  const cat     = document.getElementById('eCategory').value;
+  const pStd    = parseFloat(document.getElementById('priceStd').value);
+  const pVip    = parseFloat(document.getElementById('priceVip').value);
+  const pPrm    = parseFloat(document.getElementById('pricePrm').value);
+
+  if (!name || !dateStr || !venue || !seats || isNaN(pStd) || isNaN(pVip) || isNaN(pPrm)) {
+    showToast('Please fill in all fields', 'err'); return;
+  }
+  if (seats <= 0) { showToast('Seats must be positive', 'err'); return; }
+  const date = new Date(dateStr);
+  if (date <= new Date()) { showToast('Date must be in the future', 'err'); return; }
+
+  const newEvent = {
+    id: `evt_${Date.now()}`,
+    name, date, venue, category: cat,
+    totalSeats: seats, bookedSeats: 0,
+    status: EventStatus.Upcoming,
+    ticketPrices: { STANDARD: pStd, VIP: pVip, PREMIUM: pPrm }
+  };
+  events.unshift(newEvent);
+  showToast(`✓ "${name}" created!`, 'ok');
+  ['eName','eDate','eVenue','eSeats','priceStd','priceVip','pricePrm'].forEach(id => document.getElementById(id).value='');
+  showView('browse', document.querySelector('.nav-btn'));
+  renderAll();
+}
+
+function cancelEventById(id) {
+  const ev = events.find(e => e.id === id);
+  if (!ev) return;
+  ev.status = EventStatus.Cancelled;
+  showToast(`"${ev.name}" cancelled`, 'err');
+  renderAll();
+}
+
+function getAvailableSeats(ev) { return ev.totalSeats - ev.bookedSeats; }
+
+function openBookingModal(eventId) {
+  bookingModalEvent = events.find(e => e.id === eventId);
+  if (!bookingModalEvent) return;
+  bookingModalQty = 1; bookingModalTier = 'STANDARD';
+  document.getElementById('modalEventName').textContent = bookingModalEvent.name;
+  document.getElementById('modalEventVenue').textContent = `📍 ${bookingModalEvent.venue}  ·  ${formatDate(bookingModalEvent.date)}`;
+  document.getElementById('bName').value = '';
+  document.getElementById('bEmail').value = '';
+  document.getElementById('qtyDisplay').textContent = '1';
+  const tiersHtml = Object.entries(bookingModalEvent.ticketPrices).map(([tier,price]) => `
+    <label class="tier-option ${tier===bookingModalTier?'selected':''}" onclick="selectTier('${tier}')">
+      <input type="radio" name="tier" value="${tier}" ${tier===bookingModalTier?'checked':''}>
+      <div class="tier-option-info">
+        <div class="tier-option-name">${tierLabels[tier]}</div>
+        <div class="tier-option-price">$${price.toFixed(2)} per ticket</div>
+      </div>
+    </label>
+  `).join('');
+  document.getElementById('modalTiers').innerHTML = tiersHtml;
+  updateModalTotal();
+  document.getElementById('bookingModal').classList.add('show');
+}
+
+function selectTier(tier) {
+  bookingModalTier = tier;
+  document.querySelectorAll('.tier-option').forEach(el => {
+    el.classList.toggle('selected', el.querySelector('input').value === tier);
+  });
+  updateModalTotal();
+}
+
+function changeQty(delta) {
+  const available = getAvailableSeats(bookingModalEvent);
+  bookingModalQty = Math.max(1, Math.min(bookingModalQty + delta, available, 10));
+  document.getElementById('qtyDisplay').textContent = bookingModalQty;
+  updateModalTotal();
+}
+
+function updateModalTotal() {
+  if (!bookingModalEvent) return;
+  const price = bookingModalEvent.ticketPrices[bookingModalTier] || 0;
+  const total = price * bookingModalQty;
+  document.getElementById('modalTotalVal').textContent = `$${total.toFixed(2)}`;
+}
+
+function confirmBooking() {
+  const name = document.getElementById('bName').value.trim();
+  const email = document.getElementById('bEmail').value.trim();
+  if (!name) { showToast('Please enter your name', 'err'); return; }
+  if (!email || !email.includes('@')) { showToast('Please enter a valid email', 'err'); return; }
+  const ev = bookingModalEvent;
+  const available = getAvailableSeats(ev);
+  if (bookingModalQty > available) { showToast(`Only ${available} seats available!`, 'err'); return; }
+  if (ev.status !== EventStatus.Upcoming) { showToast('Cannot book: event is not upcoming', 'err'); return; }
+  const price = ev.ticketPrices[bookingModalTier];
+  const booking = {
+    id: `bk_${Date.now()}_${Math.random().toString(36).slice(2,6)}`,
+    eventId: ev.id, eventName: ev.name, eventVenue: ev.venue,
+    customerName: name, customerEmail: email,
+    tier: bookingModalTier, quantity: bookingModalQty,
+    totalPrice: parseFloat((price * bookingModalQty).toFixed(2)),
+    bookedAt: new Date(),
+  };
+  ev.bookedSeats += bookingModalQty;
+  bookings.unshift(booking);
+  closeBookingModal();
+  document.getElementById('successSub').textContent = `${bookingModalQty} × ${tierLabels[booking.tier]} ticket${bookingModalQty>1?'s':''} for "${ev.name}"`;
+  document.getElementById('successId').textContent = `Booking ID: ${booking.id}`;
+  document.getElementById('successPrice').textContent = `$${booking.totalPrice.toFixed(2)}`;
+  document.getElementById('successModal').classList.add('show');
+  renderAll();
+}
+
+function cancelBookingById(id) {
+  const idx = bookings.findIndex(b => b.id === id);
+  if (idx === -1) return;
+  const b = bookings[idx];
+  const ev = events.find(e => e.id === b.eventId);
+  if (ev) ev.bookedSeats = Math.max(0, ev.bookedSeats - b.quantity);
+  bookings.splice(idx, 1);
+  showToast('Booking cancelled', 'err');
+  renderAll();
+}
+
+function closeBookingModal() { document.getElementById('bookingModal').classList.remove('show'); }
+function closeSuccessModal() {
+  document.getElementById('successModal').classList.remove('show');
+  showView('bookings', document.querySelectorAll('.nav-btn')[2]);
+  renderAll();
+}
+
+function renderAll() { renderStats(); renderEvents(); renderBookings(); }
+
+function renderStats() {
+  const upcoming = events.filter(e => e.status === EventStatus.Upcoming).length;
+  const totalBooked = bookings.length;
+  const revenue = bookings.reduce((s,b)=>s+b.totalPrice,0);
+  const totalSeats = events.filter(e=>e.status===EventStatus.Upcoming).reduce((s,e)=>s+getAvailableSeats(e),0);
+  document.getElementById('statsBar').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${upcoming}</div><div class="stat-label">Active Events</div></div>
+    <div class="stat-card"><div class="stat-val">${totalBooked}</div><div class="stat-label">My Bookings</div></div>
+    <div class="stat-card"><div class="stat-val">${totalSeats}</div><div class="stat-label">Seats Available</div></div>
+    <div class="stat-card"><div class="stat-val">$${revenue.toFixed(0)}</div><div class="stat-label">Total Spent</div></div>
+  `;
+}
+
+function renderEvents() {
+  const grid = document.getElementById('eventsGrid');
+  document.getElementById('eventCount').textContent = `${events.length} events`;
+  if (!events.length) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1"><div class="empty-icon">🎟️</div><div class="empty-text">No events yet.<br>Create one!</div></div>`;
+    return;
+  }
+  grid.innerHTML = events.map(ev => {
+    const avail = getAvailableSeats(ev);
+    const pct = ((ev.totalSeats - avail) / ev.totalSeats) * 100;
+    const isLow = avail <= ev.totalSeats * 0.1;
+    const cancelled = ev.status === EventStatus.Cancelled;
+    const soldOut = avail === 0;
+    return `
+    <div class="event-card">
+      <div class="event-banner ${cancelled?'cancelled':''}"></div>
+      <div class="event-body">
+        <span class="event-status ${cancelled?'status-cancelled':'status-upcoming'}">
+          ${cancelled ? 'Cancelled' : soldOut ? 'Sold Out' : isLow ? 'Almost Full' : 'Upcoming'}
+        </span>
+        <div class="event-name">${ev.name}</div>
+        <div class="event-meta">
+          <span>${categoryIcons[ev.category]||'🎪'} ${ev.category}</span>
+          <span>📅 ${formatDate(ev.date)}</span>
+          <span>📍 ${ev.venue}</span>
+        </div>
+        <div class="availability-bar">
+          <div class="avail-fill ${isLow?'low':''}" style="width:${pct}%"></div>
+        </div>
+        <div class="avail-text">${avail} of ${ev.totalSeats} seats available</div>
+        <div class="event-prices">
+          <span class="price-tag std">STD $${ev.ticketPrices.STANDARD}</span>
+          <span class="price-tag vip">VIP $${ev.ticketPrices.VIP}</span>
+          <span class="price-tag prm">PRE $${ev.ticketPrices.PREMIUM}</span>
+        </div>
+        <div class="event-actions">
+          <button class="book-btn" onclick="openBookingModal('${ev.id}')"
+            ${(cancelled||soldOut)?'disabled':''}>
+            ${cancelled?'Cancelled':soldOut?'Sold Out':'Book Tickets'}
+          </button>
+          ${!cancelled?`<button class="cancel-event-btn" onclick="cancelEventById('${ev.id}')">Cancel</button>`:''}
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderBookings() {
+  const list = document.getElementById('bookingsList');
+  document.getElementById('bookingCount').textContent = `${bookings.length} booking${bookings.length===1?'':'s'}`;
+  if (!bookings.length) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">🎫</div><div class="empty-text">No bookings yet.<br>Browse events and book tickets!</div></div>`;
+    return;
+  }
+  list.innerHTML = bookings.map(b => `
+    <div class="booking-row">
+      <div class="booking-id">${b.id}</div>
+      <div class="booking-main">
+        <div class="booking-name">${b.customerName} · ${b.quantity} ticket${b.quantity>1?'s':''}</div>
+        <div class="booking-event">${b.eventName} — ${b.eventVenue}</div>
+      </div>
+      <span class="booking-tier tier-${b.tier==='STANDARD'?'std':b.tier==='VIP'?'vip':'prm'}">
+        ${tierLabels[b.tier]}
+      </span>
+      <div class="booking-price">$${b.totalPrice.toFixed(2)}</div>
+      <button class="cancel-booking-btn" onclick="cancelBookingById('${b.id}')">Cancel</button>
+    </div>
+  `).join('');
+}
+
+function showView(id, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  if (btn) btn.classList.add('active');
+}
+
+function formatDate(d) {
+  return new Date(d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+}
+function showToast(msg, type='') {
+  const stack = document.getElementById('toastStack');
+  const t = document.createElement('div');
+  t.className = `toast ${type}`; t.textContent = msg;
+  stack.appendChild(t);
+  setTimeout(() => t.remove(), 2600);
+}
+
+seedEvents();
+renderAll();
+</script>
+</body>
+</html>
